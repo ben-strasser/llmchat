@@ -10,6 +10,7 @@
 
 void makeCopyable(QLabel *label)
 {
+    label->setTextFormat(Qt::PlainText); // the text can come from the server
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     label->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(label, &QLabel::customContextMenuRequested, label, [label](const QPoint &pos) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "messagewidget.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QClipboard>
 #include <QContextMenuEvent>
@@ -11,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTextBlock>
@@ -89,6 +91,31 @@ AutoHeightBrowser::AutoHeightBrowser(QWidget *parent) : QTextBrowser(parent)
     });
     viewport()->setAutoFillBackground(false);
     setStyleSheet(QStringLiteral("QTextBrowser { background: transparent; }"));
+    document()->documentLayout()->registerHandler(QTextFormat::ImageObject, this);
+}
+
+static QString imageText(const QTextFormat &format, const QFontMetricsF &fm)
+{
+    const QString alt = format.stringProperty(QTextFormat::ImageAltText).simplified();
+    const QString text = alt.isEmpty() ? AutoHeightBrowser::tr("[image]")
+                                       : AutoHeightBrowser::tr("[image: %1]").arg(alt);
+    return fm.elidedText(text, Qt::ElideRight, 40 * fm.averageCharWidth());
+}
+
+QSizeF AutoHeightBrowser::intrinsicSize(QTextDocument *doc, int, const QTextFormat &format)
+{
+    const QFontMetricsF fm(doc->defaultFont());
+    return QSizeF(fm.horizontalAdvance(imageText(format, fm)) + 1, fm.ascent()); // ends at the baseline
+}
+
+void AutoHeightBrowser::drawObject(QPainter *p, const QRectF &rect, QTextDocument *doc, int,
+                                   const QTextFormat &format)
+{
+    p->save();
+    p->setFont(doc->defaultFont());
+    p->setPen(palette().color(QPalette::PlaceholderText));
+    p->drawText(rect.bottomLeft(), imageText(format, QFontMetricsF(doc->defaultFont())));
+    p->restore();
 }
 
 int AutoHeightBrowser::idealContentWidth()

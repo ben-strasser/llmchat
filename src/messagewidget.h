@@ -5,6 +5,7 @@
 #include "session.h"
 
 #include <QTextBrowser>
+#include <QTextObjectInterface>
 #include <QTimer>
 #include <QWidget>
 
@@ -16,12 +17,21 @@ class QToolButton;
 
 // Read-only text view that is exactly as tall as its content, so the outer
 // chat view does all the scrolling.
-class AutoHeightBrowser : public QTextBrowser {
+//
+// It never loads images, but shows their description instead. Otherwise an answer could
+// make the program open any file, on Windows even one on another computer.
+class AutoHeightBrowser : public QTextBrowser, public QTextObjectInterface {
     Q_OBJECT
+    Q_INTERFACES(QTextObjectInterface)
 public:
     explicit AutoHeightBrowser(QWidget *parent = nullptr);
     int idealContentWidth();
     void fitToWidth(int w);
+
+    // Replace Qt's own code for images.
+    QSizeF intrinsicSize(QTextDocument *doc, int pos, const QTextFormat &format) override;
+    void drawObject(QPainter *p, const QRectF &rect, QTextDocument *doc, int pos,
+                    const QTextFormat &format) override;
 
 protected:
     void wheelEvent(QWheelEvent *e) override;

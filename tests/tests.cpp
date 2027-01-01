@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tests for everything below the user interface: the protocol, the chat files
-// and the config file. The protocol tests start a small server on this computer
+// Tests for the protocol, the chat files, the config file and the display of
+// text from the server. The protocol tests start a small server on this computer
 // that sends a prepared response, so they need neither internet nor an API key.
 #include "chatclient.h"
 #include "config.h"
+#include "copymenu.h"
+#include "messagewidget.h"
 #include "session.h"
 
-#include <QCoreApplication>
+#include <QApplication>
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLabel>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -206,6 +210,12 @@ private slots:
     void titleOfChat();
     void configFile();
     void apiKeyFromEnvironment();
+
+    // text from the server on the screen
+    void imagesAreNotLoaded_data();
+    void imagesAreNotLoaded();
+    void imageSyntaxInCode();
+    void errorsAreShownRaw();
 
 private:
     QTemporaryDir m_dir;
@@ -628,5 +638,66 @@ void Tests::apiKeyFromEnvironment()
     QCOMPARE(p.resolvedApiKey(), "secret2");
 }
 
-QTEST_GUILESS_MAIN(Tests)
+// -------------------------------------------- text from the server on the screen
+
+void Tests::imagesAreNotLoaded_data()
+{
+    QTest::addColumn<QString>("link");
+    QImage red(50, 50, QImage::Format_RGB32);
+    red.fill(Qt::red);
+    const QString file = m_dir.filePath("red.bmp");
+    QVERIFY(red.save(file));
+    QByteArray bmp;
+    QBuffer buffer(&bmp);
+    QVERIFY(red.save(&buffer, "BMP"));
+
+    QTest::newRow("file URL") << "![x](" + QUrl::fromLocalFile(file).toString() + ")";
+    QTest::newRow("path") << "![x](" + file + ")";
+    QTest::newRow("no description") << "![](" + file + ")";
+    QTest::newRow("reference") << "![x][1]\n\n[1]: " + file;
+    QTest::newRow("in a link") << "[![x](" + file + ")](https://example.com)";
+    QTest::newRow("in a table") << "| a |\n|---|\n| ![x](" + file + ") |";
+    QTest::newRow("in the text") << "![x](data:image/bmp;base64," + QString::fromLatin1(bmp.toBase64()) + ")";
+}
+
+void Tests::imagesAreNotLoaded()
+{
+    QFETCH(QString, link);
+    Message m;
+    m.role = "assistant";
+    m.content = "Look: " + link;
+    MessageWidget w(0, m, true, 600);
+    const QImage shown = w.grab().toImage();
+    QVERIFY(shown.width() > 100);
+    for (int y = 0; y < shown.height(); ++y)
+        for (int x = 0; x < shown.width(); ++x)
+            QVERIFY2(shown.pixelColor(x, y) != QColor(Qt::red), "the image was loaded");
+}
+
+void Tests::imageSyntaxInCode()
+{
+    Message m;
+    m.role = "assistant";
+    m.content = "```\n![x](file:///a.png)\n```\n";
+    MessageWidget w(0, m, true, 600);
+    bool found = false;
+    for (const QTextBrowser *b : w.findChildren<QTextBrowser *>())
+        found = found || b->toPlainText().contains("![x](file:///a.png)");
+    QVERIFY(found);
+}
+
+void Tests::errorsAreShownRaw()
+{
+    QLabel label;
+    makeCopyable(&label);
+    QCOMPARE(label.textFormat(), Qt::PlainText);
+}
+
+int main(int argc, char **argv)
+{
+    qputenv("QT_QPA_PLATFORM", "offscreen"); // no windows
+    QApplication app(argc, argv);
+    Tests tests;
+    return QTest::qExec(&tests, argc, argv);
+}
 #include "tests.moc"

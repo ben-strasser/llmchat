@@ -43,9 +43,11 @@ if(TARGET Qt6::Test AND NOT CMAKE_CROSSCOMPILING)
         src/config.h src/config.cpp
         src/session.h src/session.cpp
         src/chatclient.h src/chatclient.cpp
+        src/copymenu.h src/copymenu.cpp
+        src/messagewidget.h src/messagewidget.cpp
     )
     target_include_directories(tests PRIVATE src)
     target_compile_definitions(tests PRIVATE LLM_PENPAL_VERSION="${PROJECT_VERSION}")
-    target_link_libraries(tests PRIVATE Qt6::Core Qt6::Network Qt6::Test)
+    target_link_libraries(tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test)
     add_test(NAME tests COMMAND tests)
 endif()

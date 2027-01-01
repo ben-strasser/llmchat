@@ -9,7 +9,7 @@ cmake --build build -j
 ./build/llm-penpal
 ```
 
-To run the tests of the protocol, the chat files and the config file:
+To run the tests:
 
 ```bash
 ctest --test-dir build --output-on-failure
