@@ -1,0 +1,2 @@
+// Qt also uses the icon with this name for the windows of the program.
+IDI_ICON1 ICON "llm-penpal.ico"
