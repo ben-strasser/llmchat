@@ -17,6 +17,19 @@ ctest --test-dir build --output-on-failure
 
 They need neither internet nor an API key.
 
+## Windows (with MSYS2)
+
+Install [MSYS2](https://www.msys2.org), open its *UCRT64* terminal and run:
+
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,qt6-base}
+cmake -S . -B build -DCMAKE_BUILD_TYPE=MinSizeRel
+cmake --build build -j
+./build/llm-penpal
+```
+
+The tests run as on Linux.
+
 ## Windows (cross-compiled on Linux with MXE)
 
 This produces a single `llm-penpal.exe` with Qt linked statically, so there are no
